@@ -64,6 +64,8 @@ Reads project packages from standard input, collects projects, and prints one pr
 
 If the ``--publisher-*`` options aren't used, the output package will have the same publisher as the last input package.
 
+By default, the output package uses the latest ``publishedDate`` among the input packages, accounting for time zone offsets. If no input has a valid timestamp with a time zone, the field is an empty string. Use ``--published-date`` to override the default.
+
 Optional arguments:
 
 --uri URL                             set the project package's ``uri`` to this value
