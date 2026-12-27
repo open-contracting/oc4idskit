@@ -9,6 +9,11 @@ Added
 
 -  Add support for Python 3.13, 3.14, 3.15.
 
+Changed
+~~~~~~~
+
+-  Use the latest input ``publishedDate`` by default when combining project packages.
+
 Removed
 ~~~~~~~
 
