@@ -56,7 +56,7 @@ def test_run_all_release_package():
     assert len(output["contractingProcesses"]) == 2
     assert len(output["parties"]) == 2
     assert output["contractingProcesses"][0]["releases"] == [
-        {"url": "example.com#1", "date": "2001-02-03T04:05:06Z", "tag": "planning"}
+        {"id": "1", "url": "example.com#1", "date": "2001-02-03T04:05:06Z", "tag": "planning"}
     ]
 
 
@@ -490,6 +490,7 @@ def test_contracting_process_setup_release_packages():
           },
           "releases": [
             {
+              "id": "1",
               "url": "example.com#1",
               "date": "2001-02-03T04:05:06Z",
               "tag": "planning"
@@ -503,6 +504,7 @@ def test_contracting_process_setup_release_packages():
           },
           "releases": [
             {
+              "id": "2",
               "url": "example.com#2",
               "date": "2001-02-03T04:05:06Z",
               "tag": "planning"
@@ -514,6 +516,37 @@ def test_contracting_process_setup_release_packages():
     """
 
     assert output == json.loads(expected)
+
+
+def test_linked_release_ids():
+    releases = [
+        {"ocid": "ocds-213czf-1", "id": "award-2", "tag": ["award"], "date": "2024-02-01T00:00:00Z"},
+        {"ocid": "ocds-213czf-1", "id": "planning-1", "tag": ["planning"], "date": "2024-01-01T00:00:00Z"},
+    ]
+    uri = "https://example.com/releases.json?year=2024"
+    output = transforms.run_selected_transforms(
+        [{"uri": uri, "releases": releases}], transforms=[transforms.contracting_process_setup]
+    )
+
+    links = output["contractingProcesses"][0]["releases"]
+    assert {link["id"]: link["date"] for link in links} == {release["id"]: release["date"] for release in releases}
+
+
+def test_precomputed_linked_release_ids():
+    package = {
+        "uri": "https://example.com/releases",
+        "releases": [{"ocid": "ocds-213czf-1", "id": "part", "date": "2024-02-01T00:00:00Z"}],
+    }
+    links = [
+        {"url": "https://example.com/releases#part", "id": "published-id"},
+        {"url": "https://example.com/other#section"},
+    ]
+    records = [{"compiledRelease": {"ocid": "ocds-213czf-1"}, "releases": copy.deepcopy(links)}]
+    output = transforms.run_selected_transforms(
+        [package], records=records, transforms=[transforms.contracting_process_setup]
+    )
+
+    assert output["contractingProcesses"][0]["releases"] == links
 
 
 def test_procuring_entity():

@@ -14,6 +14,11 @@ Removed
 
 -  Drop support for Python 3.9, 3.10.
 
+Fixed
+~~~~~
+
+-  Preserve release IDs in ``contractingProcesses/releases`` when converting OCDS release packages.
+
 0.0.4 (2024-09-15)
 ------------------
 

@@ -103,9 +103,17 @@ class InitialTransformState:
         # coerce generator into list as we iterate over it twice.
         releases_or_release_packages = list(releases_or_release_packages)
         all_releases = []
+        release_ids = {}
         for releases_or_release_package in releases_or_release_packages:
             if is_package(releases_or_release_package):
-                all_releases.extend(check_type(releases_or_release_package.get("releases"), list))
+                package_releases = check_type(releases_or_release_package.get("releases"), list)
+                all_releases.extend(package_releases)
+                uri = releases_or_release_package.get("uri")
+                if uri:
+                    # ocdskit links releases by package URI and ID, but drops the ID from the link object.
+                    for release in package_releases:
+                        if release.get("id"):
+                            release_ids[f"{uri}#{release['id']}"] = release["id"]
             else:
                 all_releases.append(releases_or_release_package)
 
@@ -131,12 +139,17 @@ class InitialTransformState:
 
         compiled_releases = []
         for record in records:
-            # projects only have linked releases 'uri' is a good proxy for that.
-            record_releases = check_type(record.get("releases"), list)
-
             compiled_release = check_type(record.get("compiledRelease"), dict)
-            compiled_release["releases"] = [release for release in record_releases if release.get("url")]
-            compiled_release["embeddedReleases"] = [release for release in record_releases if not release.get("url")]
+            compiled_release["releases"] = []
+            compiled_release["embeddedReleases"] = []
+            for release in check_type(record.get("releases"), list):
+                url = release.get("url")
+                if url:
+                    if "id" not in release and url in release_ids:
+                        release = {**release, "id": release_ids[url]}
+                    compiled_release["releases"].append(release)
+                else:
+                    compiled_release["embeddedReleases"].append(release)
 
             compiled_releases.append(compiled_release)
 
