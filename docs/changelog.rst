@@ -8,6 +8,7 @@ Added
 ~~~~~
 
 -  Add support for Python 3.13, 3.14, 3.15.
+-  Include the full ``planning.project.sector`` classification in ``additionalClassifications`` when converting from OCDS.
 
 Removed
 ~~~~~~~

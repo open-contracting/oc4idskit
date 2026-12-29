@@ -316,12 +316,15 @@ def sector(state):
 def additional_classifications(state):
     """CoST IDS element: Subsector."""
     for compiled_release in state.compiled_releases:
-        additionalclassifications = resolve(compiled_release, "/planning/project/additionalClassifications")
-        if additionalclassifications:
-            state.output.setdefault("additionalClassifications", [])
-            for classification in additionalclassifications:
-                if classification not in state.output["additionalClassifications"]:
-                    state.output["additionalClassifications"].append(classification)
+        classifications = resolve_list(compiled_release, "/planning/project/additionalClassifications")
+        sector = check_type(resolve(compiled_release, "/planning/project/sector"), dict)
+        if sector:
+            classifications = [*classifications, sector]
+
+        for classification in classifications:
+            output = state.output.setdefault("additionalClassifications", [])
+            if classification not in output:
+                output.append(classification)
 
 
 def title(state):

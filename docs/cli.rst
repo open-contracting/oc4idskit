@@ -190,7 +190,12 @@ If there are are only unique project/documents/id keep the ids the same. Otherwi
 Project Sector
 ^^^^^^^^^^^^^^
 
-Sectors are gathered from ``planning/project/sector`` and it gets all unique ``scheme`` and ``id`` of the form ``<scheme>-<id>`` and adds them to the ``sector`` array. This could mean that the sectors generated are not in the `Project Sector Codelist <https://standard.open-contracting.org/infrastructure/latest/en/reference/codelists/#projectsector>`__.
+The ``sector`` transform adds the unique codes from ``planning/project/sector`` to the project's ``sector`` array in the form ``<scheme>-<id>``.
+For example, a COFOG classification with the code ``04.6.0`` produces ``COFOG-04.6.0``.
+Map these codes to the `Project Sector Codelist <https://standard.open-contracting.org/infrastructure/latest/en/reference/codelists/#projectsector>`__ manually.
+
+The ``additional_classifications`` transform preserves the full sector classification, including its description and URI, alongside the entries from ``planning/project/additionalClassifications``.
+It adds identical classifications only once.
 
 Release Links
 ^^^^^^^^^^^^^

@@ -262,6 +262,38 @@ def test_sector():
     assert set(output["sector"]) == {"COFOG-04.5.1", "COFOG-2"}
 
 
+def test_sector_classification():
+    sector = {
+        "scheme": "COFOG",
+        "id": "04.6.0",
+        "description": "Communication (CS)",
+        "uri": "https://unstats.un.org/unsd/cr/registry/regcs.asp?Cl=4&Lg=1&Co=04.6.0",
+    }
+    release = {
+        "ocid": "ocds-213czf-1",
+        "id": "1",
+        "tag": ["planning"],
+        "date": "2001-02-03T04:05:06Z",
+        "planning": {"project": {"sector": sector}},
+    }
+
+    output = transforms.run_transforms({}, [release], "1")
+    assert output["sector"] == ["COFOG-04.6.0"]
+    assert output["additionalClassifications"] == [sector]
+
+    # Keep existing classifications and avoid repeating a sector across processes.
+    other = {"scheme": "a", "id": "1"}
+    release["planning"]["project"]["additionalClassifications"] = [other]
+    second = copy.deepcopy(release)
+    second["ocid"] = "ocds-213czf-2"
+    second["planning"]["project"]["additionalClassifications"] = [sector]
+    output = transforms.run_selected_transforms(
+        [release, second], "1", transforms=[transforms.additional_classifications]
+    )
+    assert output["additionalClassifications"] == [other, sector]
+    assert release["planning"]["project"]["additionalClassifications"] == [other]
+
+
 def test_additional_classifications():
     releases = [
         {
