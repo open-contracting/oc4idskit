@@ -133,7 +133,7 @@ The transforms that are run are described here.
 * ``contract_title``: populates ``summary.title`` from the title field in ``awards``, ``contracts`` or ``tender``
 * ``final_audit``: populate the ``documents`` field from ``contracts.implementation.documents`` according to the ``documentType``
 * ``funding_sources``: updates ``parties`` with organizations having ``funder`` in their ``roles`` or from ``planning.budgetBreakdown.sourceParty``
-* ``location``: populates the ``locations`` field with an array of location objects from ``planning.projects.locations``
+* ``location``: populates the ``locations`` field with an array of location objects from ``planning.project.locations``
 * ``procurement_process``: populates the ``.summary.tender.procurementMethod`` and ``.summary.tender.procurementMethodDetails`` fields with their equivalents from ``tender``
 * ``purpose``: populates the ``purpose`` field from ``planning.rationale``
 
@@ -186,6 +186,12 @@ Document ID across multiple contracting processes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 If there are are only unique project/documents/id keep the ids the same. Otherwise create a new auto-increment for all docs.  **This means the original ``documents/id`` are lost**
+
+Location IDs
+^^^^^^^^^^^^
+
+The ``location`` and ``location_from_items`` transforms keep the first occurrence of each non-empty location ID.
+For missing or duplicate IDs, they assign numeric strings in output order, starting at ``"1"`` and skipping IDs already present anywhere in the project's ``locations`` array.
 
 Project Sector
 ^^^^^^^^^^^^^^
