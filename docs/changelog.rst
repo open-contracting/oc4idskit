@@ -14,6 +14,11 @@ Removed
 
 -  Drop support for Python 3.9, 3.10.
 
+Fixed
+~~~~~
+
+-  Generate unique location IDs when converting from OCDS.
+
 0.0.4 (2024-09-15)
 ------------------
 
