@@ -546,16 +546,35 @@ def number_of_tenderers(state):
                 contracting_process["summary"]["tender"]["numberOfTenderers"] = numberoftenderers
 
 
+def _locations_with_ids(locations):
+    """Copy locations, keeping the first occurrence of each non-empty ID."""
+    result = []
+    used = set()
+    for location in locations:
+        location_id = cast_string(location.get("id"))
+        result.append({**location, "id": location_id if location_id not in used else ""})
+        used.add(location_id)
+
+    # Reserve IDs from later locations before filling in missing or duplicate IDs.
+    next_id = 1
+    for location in result:
+        if not location["id"]:
+            while str(next_id) in used:
+                next_id += 1
+            location["id"] = str(next_id)
+            next_id += 1
+    return result
+
+
 def location(state):
     """CoST IDS element: Project location."""
     all_locations = []
     for compiled_release in state.compiled_releases:
-        locations = resolve(compiled_release, "/planning/project/locations")
-        if locations:
-            all_locations.extend(locations)
+        for location in resolve_list(compiled_release, "/planning/project/locations"):
+            append_if(all_locations, check_type(location, dict))
 
     if all_locations:
-        state.output["locations"] = all_locations
+        state.output["locations"] = _locations_with_ids(all_locations)
 
 
 def location_from_items(state):
@@ -565,16 +584,15 @@ def location_from_items(state):
 
     locations = []
     for compiled_release in state.compiled_releases:
-        items = resolve_list(compiled_release, "/tender/items")
-        for item in check_type(items, list):
-            append_if(locations, resolve(item, "/deliveryLocation"))
+        for item in resolve_list(compiled_release, "/tender/items"):
+            append_if(locations, check_type(resolve(item, "/deliveryLocation"), dict))
 
-            delivery_address = resolve(item, "/deliveryAddress")
+            delivery_address = check_type(resolve(item, "/deliveryAddress"), dict)
             if delivery_address:
                 locations.append({"address": delivery_address})
 
-        if len(locations) > 0:
-            state.output["locations"] = locations
+        if locations:
+            state.output["locations"] = _locations_with_ids(locations)
             break
 
 
