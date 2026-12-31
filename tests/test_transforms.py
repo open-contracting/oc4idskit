@@ -950,12 +950,17 @@ def test_location():
             "tag": "planning",
             "date": "2001-02-03T04:05:06Z",
             "planning": {"project": {"locations": [{"description": "Mars"}]}},
+            "tender": {"items": [{"id": "item1", "deliveryLocation": {"description": "Earth"}}]},
         }
     ]
 
-    output = transforms.run_selected_transforms(copy.deepcopy(releases), "1", transforms=[transforms.location])
+    output = transforms.run_selected_transforms(
+        copy.deepcopy(releases),
+        "1",
+        transforms=[transforms.location, transforms.location_from_items],
+    )
 
-    assert output["locations"] == [{"description": "Mars"}]
+    assert output["locations"] == [{"id": "1", "description": "Mars"}]
 
 
 def test_location_multiple_releases():
@@ -979,10 +984,30 @@ def test_location_multiple_releases():
     output = transforms.run_selected_transforms(copy.deepcopy(releases), "1", transforms=[transforms.location])
 
     assert output["locations"] == [
-        {"description": "Mars"},
-        {"description": "Jupiter"},
-        {"description": "Earth"},
+        {"id": "1", "description": "Mars"},
+        {"id": "2", "description": "Jupiter"},
+        {"id": "3", "description": "Earth"},
     ]
+
+
+def test_location_preserves_existing_ids():
+    locations = [{"description": "Mars"}, {"id": "site", "description": "Jupiter"}]
+    other_locations = [{"id": "1", "description": "Earth"}, {"id": "site", "description": "Venus"}]
+    records = [
+        {"compiledRelease": {"planning": {"project": {"locations": locations}}}},
+        {"compiledRelease": {"planning": {"project": {"locations": other_locations}}}},
+    ]
+
+    output = transforms.run_selected_transforms([], records=records, transforms=[transforms.location])
+
+    assert output["locations"] == [
+        {"id": "2", "description": "Mars"},
+        {"id": "site", "description": "Jupiter"},
+        {"id": "1", "description": "Earth"},
+        {"id": "3", "description": "Venus"},
+    ]
+    assert "id" not in locations[0]
+    assert other_locations[1]["id"] == "site"
 
 
 def test_location_from_item_location():
@@ -1014,7 +1039,7 @@ def test_location_from_item_location():
         "1",
         transforms=[transforms.location, transforms.location_from_items],
     )
-    assert output["locations"] == [releases[0]["tender"]["items"][0]["deliveryLocation"]]
+    assert output["locations"] == [{"id": "1", **releases[0]["tender"]["items"][0]["deliveryLocation"]}]
 
 
 def test_location_from_delivery_address():
@@ -1047,7 +1072,7 @@ def test_location_from_delivery_address():
         transforms=[transforms.location, transforms.location_from_items],
     )
 
-    assert output["locations"] == [{"address": releases[0]["tender"]["items"][0]["deliveryAddress"]}]
+    assert output["locations"] == [{"id": "1", "address": releases[0]["tender"]["items"][0]["deliveryAddress"]}]
 
 
 def test_location_multiple():
@@ -1088,9 +1113,25 @@ def test_location_multiple():
     )
 
     assert output["locations"] == [
-        releases[0]["tender"]["items"][0]["deliveryLocation"],
-        {"address": releases[0]["tender"]["items"][0]["deliveryAddress"]},
+        {"id": "1", **releases[0]["tender"]["items"][0]["deliveryLocation"]},
+        {"id": "2", "address": releases[0]["tender"]["items"][0]["deliveryAddress"]},
     ]
+
+
+def test_location_from_multiple_items():
+    location = {"description": "Mars"}
+    items = [{"deliveryLocation": location}, {"deliveryLocation": location}]
+    records = [
+        {"compiledRelease": {"planning": {"project": {"locations": [None]}}}},
+        {"compiledRelease": {"tender": {"items": items}}},
+    ]
+
+    output = transforms.run_selected_transforms(
+        [], records=records, transforms=[transforms.location, transforms.location_from_items]
+    )
+
+    assert output["locations"] == [{"id": "1", "description": "Mars"}, {"id": "2", "description": "Mars"}]
+    assert "id" not in location
 
 
 def test_location_not_inferred():
